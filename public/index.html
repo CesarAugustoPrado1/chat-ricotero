@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat ricotero</title>
+<style>
+  :root { --fondo: #14110f; --panel: #211c19; --texto: #f3eae0; --tenue: #a89a8c; --rojo: #c8322b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--fondo);
+    color: var(--texto); font: 17px/1.5 system-ui, sans-serif; }
+  header, main, form { width: 100%; max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { border-bottom: 2px solid var(--rojo); }
+  h1 { margin: 0; font-size: 1.3rem; }
+  header p { margin: 2px 0 0; color: var(--tenue); font-size: .9rem; }
+  main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .msj { max-width: 82%; padding: 10px 14px; border-radius: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+  .persona { align-self: flex-end; background: var(--panel); }
+  .chat { align-self: flex-start; font-family: Georgia, serif; font-size: 1.2rem;
+    border-left: 3px solid var(--rojo); border-radius: 0; padding: 4px 14px; }
+  .espera, .error { align-self: flex-start; color: var(--tenue); font-size: .9rem; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: inherit; background: var(--panel);
+    border: 1px solid #4a403a; border-radius: 10px; }
+  button { padding: 12px 18px; font: inherit; font-weight: 600; color: #fff; background: var(--rojo);
+    border: 0; border-radius: 10px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><h1>Chat ricotero</h1><p id="estado">Decí algo y te contesto con versos.</p></header>
+<main id="charla" aria-live="polite"></main>
+<form id="form">
+  <input id="mensaje" aria-label="Tu mensaje" placeholder="Escribí algo…" maxlength="1000" autocomplete="off" autofocus>
+  <button>Enviar</button>
+</form>
+<script>
+  const charla = document.getElementById("charla");
+  const campo = document.getElementById("mensaje");
+  const boton = document.querySelector("button");
+  const historial = [];
+
+  function mostrar(clase, texto) {
+    const div = document.createElement("div");
+    div.className = clase;
+    div.textContent = texto;
+    charla.append(div);
+    charla.scrollTop = charla.scrollHeight;
+    return div;
+  }
+
+  fetch("/api/estado").then((r) => r.json()).then((e) => {
+    if (e.esEjemplo) {
+      document.getElementById("estado").textContent =
+        "Modo de prueba con versos inventados. Poné las letras en datos/letras.txt y reiniciá.";
+    }
+  }).catch(() => {});
+
+  document.getElementById("form").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const mensaje = campo.value.trim();
+    if (!mensaje || boton.disabled) return;
+    campo.value = "";
+    boton.disabled = true;
+    mostrar("msj persona", mensaje);
+    const espera = mostrar("espera", "…");
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mensaje, historial: historial.slice(-20) }),
+      });
+      const datos = await r.json();
+      if (!r.ok) throw new Error(datos.error);
+      const texto = datos.versos.join("\n");
+      mostrar("msj chat", texto);
+      historial.push({ rol: "persona", texto: mensaje }, { rol: "chat", texto });
+    } catch (error) {
+      mostrar("error", error instanceof TypeError ? "No pude conectar con el servidor." : error.message);
+    } finally {
+      espera.remove();
+      boton.disabled = false;
+      campo.focus();
+    }
+  });
+</script>
+</body>
+</html>

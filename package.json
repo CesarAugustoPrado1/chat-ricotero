@@ -1,0 +1,18 @@
+{
+  "name": "chat-ricotero",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Un chat que responde solo con versos textuales de un archivo de letras",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/servidor.js",
+    "verificar": "node src/verificar.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}

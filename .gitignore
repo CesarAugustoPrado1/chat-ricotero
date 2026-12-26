@@ -1,0 +1,4 @@
+node_modules/
+.env
+# Las letras tienen derechos de autor y este repositorio es público: no se suben.
+datos/letras*
